@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<title>Tier System</title>
+<style>
+body {
+  font-family: Arial;
+  color:white;
+  text-align:center;
+  margin:0;
+  background: url('https://images.unsplash.com/photo-1606112219348-204d7d8b94ee') no-repeat center center fixed;
+  background-size: cover;
+}
+h1 { margin:20px; }
+.tabs button {
+  margin:5px;
+  padding:8px 12px;
+  cursor:pointer;
+  border:none;
+  border-radius:6px;
+}
+.mode { display:none; }
+.active { display:block; }
+.tier {
+  border:2px solid white;
+  margin:10px;
+  padding:10px;
+  border-radius:10px;
+  background: rgba(0,0,0,0.6);
+}
+.top { border-color:gold; background:rgba(255,215,0,0.15); }
+.high { border-color:#4da6ff; }
+ul { list-style:none; padding:0; min-height:20px; }
+li { display:flex; align-items:center; justify-content:center; gap:8px; padding:5px; cursor:pointer; }
+img { width:24px; height:24px; }
+.adminOnly { display:none; }
+.adminOn .adminOnly { display:inline-block; }
+</style>
+</head>
+<body>
+<h1>Minecraft Tier System</h1>
+<button onclick="login()">🔒 Admin</button>
+<div class="tabs">
+  <button onclick="showMode('speed')">Speed FT5</button>
+  <button onclick="showMode('creeper')">Creeper FT3</button>
+  <button onclick="showMode('ogv')">OGV FT2</button>
+  <button onclick="showMode('sword')">Sword FT6</button>
+</div>
+
+<div id="speed" class="mode active"></div>
+<div id="creeper" class="mode"></div>
+<div id="ogv" class="mode"></div>
+<div id="sword" class="mode"></div>
+
+<script>
+const tiers = ["ht1","lt1","ht2","lt2","ht3","lt3","ht4","lt4","ht5","lt5"];
+let isAdmin = false;
+
+// vytvoření HTML pro každý tier
+function createTierHTML(mode){
+  let html = "";
+  tiers.forEach(t => {
+    let label = t.toUpperCase();
+    let extra = (t === "ht1") ? "top" : (t.includes("1")||t.includes("2")) ? "high" : "";
+    html += `<div class="tier ${extra}">
+      <h2>${label}</h2>
+      <input class="adminOnly" id="${mode}_${t}_input" placeholder="nick">
+      <button class="adminOnly" onclick="addPlayer('${mode}','${t}')">+</button>
+      <ul id="${mode}_${t}" ondrop="drop(event)" ondragover="allowDrop(event)"></ul>
+    </div>`;
+  });
+  document.getElementById(mode).innerHTML = html;
+}
+
+// vytvoření všech módů
+["speed","creeper","ogv","sword"].forEach(createTierHTML);
+
+// přidání hráče
+function addPlayer(mode,tier){
+  if(!isAdmin) return;
+  const input = document.getElementById(`${mode}_${tier}_input`);
+  const name = input.value.trim();
+  if(!name) return;
+
+  const li = document.createElement("li");
+  li.draggable = true;
+  li.ondragstart = drag;
+  li.onclick = () => { if(isAdmin) li.remove(); };
+
+  const img = document.createElement("img");
+  img.src = `https://mc-heads.net/avatar/${name}`;
+
+  const span = document.createElement("span");
+  span.textContent = name;
+
+  li.appendChild(img);
+  li.appendChild(span);
+
+  document.getElementById(`${mode}_${tier}`).appendChild(li);
+  input.value = "";
+  save();
+}
+
+// drag & drop
+function allowDrop(ev){ ev.preventDefault(); }
+function drag(ev){ if(isAdmin) ev.dataTransfer.setData("text", ev.target.outerHTML); }
+function drop(ev){
+  if(!isAdmin) return;
+  ev.preventDefault();
+  const data = ev.dataTransfer.getData("text");
+  ev.target.closest("ul").insertAdjacentHTML("beforeend", data);
+  save();
+}
+
+// přepínání módů
+function showMode(mode){
+  document.querySelectorAll('.mode').forEach(m=>m.classList.remove('active'));
+  document.getElementById(mode).classList.add('active');
+}
+
+// ADMIN LOGIN
+function login(){
+  const pass = prompt("Heslo?");
+  if(pass === "admin123"){
+    isAdmin = true;
+    document.body.classList.add("adminOn");
+    alert("Admin mód zapnut");
+  } else {
+    alert("Špatné heslo");
+  }
+}
+
+// SAVE & LOAD
+function save(){
+  const data = {};
+  tiers.forEach(t => {
+    ["speed","creeper","ogv","sword"].forEach(mode => {
+      const ul = document.getElementById(`${mode}_${t}`);
+      if(ul){
+        data[`${mode}_${t}`] = [...ul.children].map(li => li.querySelector("span").textContent);
+      }
+    });
+  });
+  localStorage.setItem("tiersData", JSON.stringify(data));
+}
+
+function load(){
+  const data = JSON.parse(localStorage.getItem("tiersData") || "{}");
+  Object.keys(data).forEach(key => {
+    const ul = document.getElementById(key);
+    if(ul){
+      data[key].forEach(name => {
+        const li = document.createElement("li");
+        li.draggable = true;
+        li.ondragstart = drag;
+        li.onclick = () => { if(isAdmin) li.remove(); };
+        const img = document.createElement("img");
+        img.src = `https://mc-heads.net/avatar/${name}`;
+        const span = document.createElement("span");
+        span.textContent = name;
+        li.appendChild(img);
+        li.appendChild(span);
+        ul.appendChild(li);
+      });
+    }
+  });
+}
+
+load();
+</script>
+</body>
+</html>
